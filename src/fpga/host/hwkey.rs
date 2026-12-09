@@ -8,6 +8,7 @@
 //!   cargo run --release --example hwkey -- rotate       # press btnC on the board
 //!   cargo run --release --example hwkey -- pubkey [file]
 //!   cargo run --release --example hwkey -- sign <message>
+//!   cargo run --release --example hwkey -- wipe         # erase the key (press btnC)
 //!
 //! PORT=/dev/ttyUSBx overrides the serial port (default: the Basys 3 UART, found by USB id).
 use mldsa::{verify, PublicKey, Signature};
@@ -68,6 +69,7 @@ impl HwKey {
             0x00 => Ok(()),
             0x01 => Err("no key on the device (run `rotate` first)".into()),
             0x02 => Err("not approved: button was not pressed in time".into()),
+            0x04 => Err("new key is active but could not be saved to flash (lost at power-off)".into()),
             s => Err(format!("device error {s:#04x}")),
         }
     }
@@ -90,6 +92,12 @@ impl HwKey {
         let mut entropy = [0u8; 32];
         getrandom::fill(&mut entropy).map_err(|e| e.to_string())?;
         self.send(b'R', &entropy)?;
+        self.status(APPROVE_TIMEOUT)
+    }
+
+    /// Erase the key from the device and its flash. Needs a button press.
+    pub fn wipe(&mut self) -> Result<(), String> {
+        self.send(b'W', &[])?;
         self.status(APPROVE_TIMEOUT)
     }
 
@@ -195,7 +203,13 @@ fn run() -> Result<(), String> {
             println!("signed {:?} with key {}: valid = {}", msg, key_id(&pk), verify(&pk, msg.as_bytes(), b"", &sig));
             Ok(())
         }
-        Some(other) => Err(format!("unknown command {other}; use demo|info|rotate|pubkey|sign")),
+        Some("wipe") => {
+            press("wiping the key");
+            key.wipe()?;
+            println!("key erased");
+            Ok(())
+        }
+        Some(other) => Err(format!("unknown command {other}; use demo|info|rotate|pubkey|sign|wipe")),
     }
 }
 

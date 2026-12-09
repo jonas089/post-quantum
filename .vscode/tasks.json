@@ -1,11 +1,53 @@
 {
   "version": "2.0.0",
-  "options": { "cwd": "${workspaceFolder}/src/fpga/tools" },
+  "options": {
+    "cwd": "${workspaceFolder}/src/fpga/tools"
+  },
   "tasks": [
-    { "label": "fpga: sim",  "type": "shell", "command": "make sim",  "group": { "kind": "test",  "isDefault": true }, "problemMatcher": [] },
-    { "label": "fpga: bit",  "type": "shell", "command": "make bit",  "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
-    { "label": "fpga: prog", "type": "shell", "command": "make prog", "problemMatcher": [] },
-    { "label": "fpga: run",  "type": "shell", "command": "make run",  "problemMatcher": [] },
-    { "label": "fpga: all (sim, bit, prog, run)", "type": "shell", "command": "make all", "problemMatcher": [] }
+    {
+      "label": "fpga: sim",
+      "type": "shell",
+      "command": "make sim",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "fpga: bit",
+      "type": "shell",
+      "command": "make bit",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "fpga: prog",
+      "type": "shell",
+      "command": "make prog",
+      "problemMatcher": []
+    },
+    {
+      "label": "fpga: flash",
+      "type": "shell",
+      "command": "make flash",
+      "problemMatcher": [],
+      "args": []
+    },
+    {
+      "label": "fpga: run",
+      "type": "shell",
+      "command": "make run",
+      "problemMatcher": []
+    },
+    {
+      "label": "fpga: all (sim, bit, prog, run)",
+      "type": "shell",
+      "command": "make all",
+      "problemMatcher": []
+    }
   ]
 }

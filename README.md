@@ -17,13 +17,20 @@ educational resource ONLY! Revisit the [OFFICIAL spec](https://nvlpubs.nist.gov/
 
 
 # FPGA Hardware Key Signing
+ML-DSA-65 signing on a Basys 3 FPGA: the key is generated and kept on the board, the PC only
+gets public keys and signatures. Details: [src/fpga](src/fpga/README.md).
 ```
+make -C src/fpga/tools sim                                    # simulate, no board needed
+make -C src/fpga/tools bit                                    # build the bitstream (~10 min)
+make -C src/fpga/tools flash                                  # write it to the board's flash (once; JP1 = QSPI)
+make -C src/fpga/tools prog                                   # or: load it only until power-off
+
 make -C src/fpga/tools run                                    # full demo: rotate → sign → verify → rotate (btnC ×3)
 cargo run --release --example hwkey -- info                   # is a key loaded?
-cargo run --release --example hwkey -- rotate                 # new key (btnC)
+cargo run --release --example hwkey -- rotate                 # new key, saved to flash (btnC)
 cargo run --release --example hwkey -- pubkey pk.bin          # save the public key (1952 B)
-cargo run --release --example hwkey -- sign "hello"           # sign with the board (btnC), then verify on the PC
-make -C src/fpga/tools sim
+cargo run --release --example hwkey -- sign "hello"           # sign on the board (btnC), verify on the PC
+cargo run --release --example hwkey -- wipe                   # erase the key from board and flash (btnC)
 ```
 ## License
 

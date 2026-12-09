@@ -6,10 +6,12 @@ set part xc7a35tcpg236-1
 set top  top
 file mkdir $out
 
-read_verilog [glob $root/rtl/*.v]
+set pkgs [list $root/rtl/mldsa_math.sv $root/rtl/isa.sv $root/rtl/mldsa_algorithm.sv $root/rtl/commands.sv]  ;# packages first, in order
+read_verilog -sv $pkgs
+foreach f [lsort [glob $root/rtl/*.sv]] { if {[lsearch $pkgs $f] < 0} { read_verilog -sv $f } }
 read_xdc     [glob $root/constr/*.xdc]
 
-synth_design -top $top -part $part -include_dirs $root/rtl
+synth_design -top $top -part $part
 opt_design
 place_design   -directive ExtraTimingOpt
 phys_opt_design -directive AggressiveExplore

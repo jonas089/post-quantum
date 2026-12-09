@@ -62,8 +62,8 @@ module tb_top;
             c = 0;
             while (rcount - rpos < n && c < max_clocks) begin @(posedge clk); c = c + 1; end
             if (rcount - rpos < n) begin
-                $display("FAIL: timeout waiting for %0d bytes (got %0d), pc %0d, engine state %0d",
-                         n, rcount - rpos, dut.u_key.pc, dut.u_key.u_eng.st);
+                $display("FAIL: timeout waiting for %0d bytes (got %0d), pc %0d, engine state %0s",
+                         n, rcount - rpos, dut.u_key.pc, dut.u_key.u_eng.st.name());
                 errors = errors + 1;
                 $display("TEST FAILED: %0d error(s)", errors);
                 $finish;
@@ -162,6 +162,10 @@ module tb_top;
         else               $display("ok   rotated pk differs from the old one (%0d bytes)", diff);
 
         t0 = $time; send("X");             expect_status(8'h03, "unknown command", 10_000);
+        t0 = $time; send("S"); for (k = 0; k < 10; k = k + 1) send(mu[k]);   // host stops mid-payload
+        repeat (150_000) @(posedge clk);
+        if (rcount != rpos) begin $display("FAIL reply to an incomplete command"); errors = errors + 1; end
+        t0 = $time; send("I");             expect_status(8'h01, "incomplete command dropped", 10_000);
 
         // ---- persistence
         if (fm.programs != 1) begin $display("FAIL rotate wrote flash %0d times", fm.programs); errors = errors + 1; end
