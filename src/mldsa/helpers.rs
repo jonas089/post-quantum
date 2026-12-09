@@ -1,5 +1,5 @@
 use shake::XofReader;
-use crate::{Matrix, Poly, mldsa::arithmetic::field::F, mldsa::constants::{ETA, GAMMA1, GAMMA2, K, L, N, Q, TAU}, mldsa::crypto::{shake128_xof, shake256, shake256_xof}};
+use crate::{Matrix, Poly, mldsa::arithmetic::field::F, mldsa::constants::{D, ETA, GAMMA1, GAMMA2, K, L, N, Q, TAU}, mldsa::crypto::{shake128_xof, shake256, shake256_xof}};
 
 // field element in [0, q) => signed value in [-(q-1)/2, (q-1)/2]
 pub(crate) fn centered(f: F) -> i64 {
@@ -69,15 +69,34 @@ pub (crate) fn rej_bounded_poly(p_prime: &[u8; 64], nonce: u16) -> Poly {
     Poly::from_coeffs(a)
 }
 
-// raw pk bytes: p, then every coeff of t as 4 bytes little-endian
-pub (crate) fn serialize_pk(p: &[u8; 32], t: &[Poly; K]) -> Vec<u8> {
-    let mut bytes = p.to_vec();
-    for poly in t {
-        for coeff in &poly.values {
-            bytes.extend_from_slice(&coeff.value.to_le_bytes());
-        }
+// HighBits (Alg. 37): the bucket 0..15
+pub (crate) fn high_bits(f: F) -> u32 {
+    decompose(f).0
+}
+
+// Power2Round (Alg. 35): r = t1 * 2^d + t0 with t0 in (-2^12, 2^12]
+pub (crate) fn power2round(f: F) -> (u32, F) {
+    let r = f.value as i64;
+    let mut r0 = r & ((1 << D) - 1);
+    if r0 > 1 << (D - 1) {
+        r0 -= 1 << D;
     }
-    bytes
+    (((r - r0) >> D) as u32, from_i64(r0))
+}
+
+// MakeHint (Alg. 39): does adding z to r change its bucket?
+pub (crate) fn make_hint(z: F, r: F) -> bool {
+    high_bits(r) != high_bits(r + z)
+}
+
+// UseHint (Alg. 40): move the bucket one step towards where r0 points
+pub (crate) fn use_hint(h: bool, r: F) -> u32 {
+    let (r1, r0) = decompose(r);
+    match (h, r0 > 0) {
+        (false, _) => r1,
+        (true, true) => (r1 + 1) % 16,
+        (true, false) => (r1 + 15) % 16,
+    }
 }
 
 // μ = H(tr ‖ M′, 64) with M′ = 0x00 ‖ len(ctx) ‖ ctx ‖ M
@@ -104,14 +123,12 @@ pub (crate) fn expand_mask(p_2prime: &[u8], kappa: u16) -> [Poly; L] {
     })
 }
 
-// w1Encode (Alg. 28): bucket of every coeff of w, 4 bits each, 2 per byte => 768 bytes
-pub (crate) fn w1_encode(w: &[Poly; K]) -> Vec<u8> {
+// w1Encode (Alg. 28): buckets 0..15, 4 bits each, 2 per byte => 768 bytes
+pub (crate) fn w1_encode(w1: &[[u32; N]; K]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(K * N / 2);
-    for poly in w {
-        for pair in poly.values.chunks(2) {
-            let lo = decompose(pair[0]).0 as u8;
-            let hi = decompose(pair[1]).0 as u8;
-            bytes.push(lo | hi << 4);
+    for poly in w1 {
+        for pair in poly.chunks(2) {
+            bytes.push((pair[0] | pair[1] << 4) as u8);
         }
     }
     bytes

@@ -14,3 +14,17 @@ educational resource ONLY! Revisit the [OFFICIAL spec](https://nvlpubs.nist.gov/
 > Do not use in production!
 
 [ML-DSA](src/mldsa/)
+
+
+# FPGA Hardware Key Signing
+```
+make -C src/fpga/tools run                                    # full demo: rotate → sign → verify → rotate (btnC ×3)
+cargo run --release --example hwkey -- info                   # is a key loaded?
+cargo run --release --example hwkey -- rotate                 # new key (btnC)
+cargo run --release --example hwkey -- pubkey pk.bin          # save the public key (1952 B)
+cargo run --release --example hwkey -- sign "hello"           # sign with the board (btnC), then verify on the PC
+make -C src/fpga/tools sim
+```
+## License
+
+Copyright (c) 2026 Jonas Pauli. Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): free for noncommercial use; commercial use requires a paid license from the copyright holder.

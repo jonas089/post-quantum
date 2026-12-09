@@ -70,11 +70,15 @@ fn bit_reverse(x: u8) -> u8 {
     x.reverse_bits()
 }
 
-pub fn mldsa_zetas() -> [u32; N] {
-    let mut zetas = [0u32; N];
-    for k in 0..N {
-        let exponent = bit_reverse(k as u8) as u32;
-        zetas[k] = pow_mod(ZETA, exponent, Q);
-    }
-    zetas
+// computed once, then shared (every NTT used to recompute 256 modular powers)
+pub fn mldsa_zetas() -> &'static [u32; N] {
+    static ZETAS: std::sync::OnceLock<[u32; N]> = std::sync::OnceLock::new();
+    ZETAS.get_or_init(|| {
+        let mut zetas = [0u32; N];
+        for k in 0..N {
+            let exponent = bit_reverse(k as u8) as u32;
+            zetas[k] = pow_mod(ZETA, exponent, Q);
+        }
+        zetas
+    })
 }
