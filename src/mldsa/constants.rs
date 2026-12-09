@@ -1,0 +1,10 @@
+pub const Q: u32 = 8_380_417;
+pub const N: usize = 256;
+pub const ZETA: u32 = 1753;
+pub const K: usize = 6;
+pub const L: usize = 5;
+pub const ETA: u32 = 4;                 // secret coeffs in [-4, 4]
+pub const TAU: usize = 49;              // number of +-1 in c
+pub const BETA: u32 = 196;              // TAU * ETA
+pub const GAMMA1: u32 = 1 << 19;        // 524_288
+pub const GAMMA2: u32 = (Q - 1) / 32;   // 261_888
