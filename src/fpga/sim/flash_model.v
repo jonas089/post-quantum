@@ -22,7 +22,7 @@ module flash_model (
 
     initial for (k = 0; k < 65536; k = k + 1) mem[k] = 8'hFF;
 
-    wire wip = ($realtime < busy_until);
+    function wip(input dummy); wip = ($realtime < busy_until); endfunction
 
     function [7:0] rd(input [23:0] a);
         rd = (a[23:16] == SECTOR) ? mem[a[15:0]] : 8'hFF;
@@ -31,7 +31,7 @@ module flash_model (
     always @(negedge cs_n) begin bitn = 0; nbyte = 0; outb = 8'hFF; end
 
     always @(posedge cs_n) begin
-        if (nbyte >= 1 && !wip) begin
+        if (nbyte >= 1 && !wip(0)) begin
             if (cmd == 8'h06) wel = 1;
             if (cmd == 8'hD8 && wel && nbyte == 4) begin
                 if (addr[23:16] == SECTOR) for (k = 0; k < 65536; k = k + 1) mem[k] = 8'hFF;
@@ -49,13 +49,13 @@ module flash_model (
         if (bitn == 0) begin                       // a full byte arrived
             if (nbyte == 0) cmd = inb;
             else if (nbyte <= 3) addr = {addr[15:0], inb};
-            else if (cmd == 8'h02 && wel && !wip) begin   // program: bits can only go 1 -> 0
+            else if (cmd == 8'h02 && wel && !wip(0)) begin   // program: bits can only go 1 -> 0
                 if (addr[23:16] == SECTOR) mem[addr[15:0]] = mem[addr[15:0]] & inb;
                 addr[7:0] = addr[7:0] + 1'b1;               // wraps inside the page
             end
             nbyte = nbyte + 1;
             // next byte to shift out
-            if (cmd == 8'h05)                         outb = {6'd0, wel, wip};
+            if (cmd == 8'h05)                         outb = {6'd0, wel, wip(0)};
             else if (cmd == 8'h03 && nbyte >= 4)      begin outb = rd(addr); addr = addr + 1'b1; end
             else                                      outb = 8'hFF;
         end

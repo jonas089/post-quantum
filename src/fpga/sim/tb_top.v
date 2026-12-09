@@ -62,7 +62,8 @@ module tb_top;
             c = 0;
             while (rcount - rpos < n && c < max_clocks) begin @(posedge clk); c = c + 1; end
             if (rcount - rpos < n) begin
-                $display("FAIL: timeout waiting for %0d bytes (got %0d)", n, rcount - rpos);
+                $display("FAIL: timeout waiting for %0d bytes (got %0d), pc %0d, engine state %0d",
+                         n, rcount - rpos, dut.u_key.pc, dut.u_key.u_eng.st);
                 errors = errors + 1;
                 $display("TEST FAILED: %0d error(s)", errors);
                 $finish;
@@ -70,7 +71,7 @@ module tb_top;
         end
     endtask
 
-    task expect_status(input [7:0] want, input [8*24-1:0] what, input integer max_clocks);
+    task expect_status(input [7:0] want, input [8*40-1:0] what, input integer max_clocks);
         begin
             wait_bytes(1, max_clocks);
             if (rbuf[rpos] !== want) begin
@@ -83,7 +84,7 @@ module tb_top;
     endtask
 
     // compare the next n reply bytes with ref (selected by which: 0 = pk, 1 = sig)
-    task expect_bytes(input integer which, input integer n, input [8*24-1:0] what);
+    task expect_bytes(input integer which, input integer n, input [8*40-1:0] what);
         integer k, bad;
         reg [7:0] want;
         begin
@@ -116,7 +117,7 @@ module tb_top;
     integer k, diff, rot_pk, cmp;
 
     // reboot (re-run the power-up sequence) and check whether a key came back
-    task reboot(input [7:0] want_info, input [8*24-1:0] what);
+    task reboot(input [7:0] want_info, input [8*40-1:0] what);
         begin
             send("B"); repeat (LONG / 4) @(posedge clk);
             t0 = $time; send("I"); expect_status(want_info, what, 10_000);
