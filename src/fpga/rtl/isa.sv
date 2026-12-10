@@ -58,7 +58,6 @@ package isa;
         P_ADD,          // d = a + b
         P_SUB,          // d = a - b
         P_MUL,          // d = a * b  (NTT domain)
-        P_MAC,          // d = d + a * b  (NTT domain)
         P_NTT,          // d = NTT(d)
         P_INTT,         // d = NTT^-1(d)
         P_POWER2ROUND,  // (d, b) = Power2Round(d): d becomes t1, b gets t0
@@ -198,10 +197,6 @@ package isa;
 
     function void mul(slot_t d, slot_t a, slot_t b);
         emit(P_MUL, d, a, b);
-    endfunction
-
-    function void mac(slot_t d, slot_t a, slot_t b);
-        emit(P_MAC, d, a, b);
     endfunction
 
     function void ntt(slot_t d);

@@ -51,7 +51,8 @@ package mldsa_algorithm;
             zero(T + I);
             for_j(L);
                 expand_a(AT);                 // AT = A[i][j]
-                mac(T + I, AT, S1H + J);      // T[i] += A[i][j] * NTT(s1[j])
+                mul(TMP, AT, S1H + J);        // TMP  = A[i][j] * NTT(s1[j])
+                add(T + I, T + I, TMP);       // T[i] += TMP
             end_j();
             intt(T + I);
             add(T + I, T + I, S2H + I);       // T[i] = t[i]
@@ -95,7 +96,8 @@ package mldsa_algorithm;
             zero(W + I);
             for_j(L);
                 expand_a(AT);
-                mac(W + I, AT, YH + J);
+                mul(TMP, AT, YH + J);         // TMP  = A[i][j] * NTT(y[j])
+                add(W + I, W + I, TMP);       // W[i] += TMP
             end_j();
             intt(W + I);
         end_i();

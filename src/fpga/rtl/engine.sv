@@ -68,7 +68,7 @@ module engine
 
     function automatic unit_t unit_of(op_t o);
         case (o)
-            P_ZERO, P_COPY, P_ADD, P_SUB, P_MUL, P_MAC, P_NTT, P_INTT, P_POWER2ROUND:
+            P_ZERO, P_COPY, P_ADD, P_SUB, P_MUL, P_NTT, P_INTT, P_POWER2ROUND:
                 return U_POLY;
             P_MAKEHINT, CHK_Z, CHK_LOW, CHK_CT0, H_W1:
                 return U_DEC;

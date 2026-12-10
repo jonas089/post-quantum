@@ -6,7 +6,6 @@
 //   P_ADD            a, b               d
 //   P_SUB            a, b               d
 //   P_MUL            a, b               d            Alg. 45 (one polynomial)
-//   P_MAC            a, b, d            d            d + a * b
 //   P_NTT            d                  d            Alg. 41
 //   P_INTT           d                  d            Alg. 42
 //   P_POWER2ROUND    d                  d, b         Alg. 35: d = t1, b = t0 mod q
@@ -66,7 +65,7 @@ module engine_poly
     typedef enum logic [4:0] {
         IDLE,
         ZERO,
-        // P_COPY, P_ADD, P_SUB, P_MUL, P_MAC
+        // P_COPY, P_ADD, P_SUB, P_MUL
         PW_READ, PW_WAIT, PW_OP, PW_MUL,
         // P_NTT, P_INTT
         NTT_READ, NTT_WAIT, NTT_BFLY, NTT_WRITE,
@@ -140,7 +139,6 @@ module engine_poly
                         P_ADD:         st <= PW_READ;
                         P_SUB:         st <= PW_READ;
                         P_MUL:         st <= PW_READ;
-                        P_MAC:         st <= PW_READ;
                         P_NTT: begin
                             len_n   <= 128;
                             start_n <= 0;
@@ -168,7 +166,7 @@ module engine_poly
                 next_coeff(ZERO);
             end
 
-            // ---- P_COPY, P_ADD, P_SUB, P_MUL, P_MAC: coefficient by coefficient
+            // ---- P_COPY, P_ADD, P_SUB, P_MUL: coefficient by coefficient
 
             PW_READ: begin
                 pa_addr <= {a, idx[7:0]};
@@ -181,12 +179,11 @@ module engine_poly
             end
 
             PW_OP: begin
-                if (op == P_MUL || op == P_MAC) begin
-                    mm_a    <= pa_dout;
-                    mm_b    <= pb_dout;
-                    mm_go   <= 1;
-                    pa_addr <= {d, idx[7:0]};       // old d[idx], for MAC
-                    st      <= PW_MUL;
+                if (op == P_MUL) begin
+                    mm_a  <= pa_dout;
+                    mm_b  <= pb_dout;
+                    mm_go <= 1;
+                    st    <= PW_MUL;
                 end else begin
                     case (op)
                         P_COPY:  write_coeff(pa_dout);
@@ -199,11 +196,7 @@ module engine_poly
 
             PW_MUL: begin
                 if (mm_v) begin
-                    if (op == P_MAC) begin
-                        write_coeff(fadd(pa_dout, mm_r));
-                    end else begin
-                        write_coeff(mm_r);
-                    end
+                    write_coeff(mm_r);
                     next_coeff(PW_READ);
                 end
             end
