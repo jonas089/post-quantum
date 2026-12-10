@@ -6,9 +6,15 @@ set part xc7a35tcpg236-1
 set top  top
 file mkdir $out
 
-set pkgs [list $root/rtl/mldsa_math.sv $root/rtl/isa.sv $root/rtl/mldsa_algorithm.sv $root/rtl/commands.sv]  ;# packages first, in order
-read_verilog -sv $pkgs
-foreach f [lsort [glob $root/rtl/*.sv]] { if {[lsearch $pkgs $f] < 0} { read_verilog -sv $f } }
+# rtl/files.f lists every source file in compile order (# starts a comment)
+set files {}
+set fh [open $root/rtl/files.f]
+foreach line [split [read $fh] "\n"] {
+    set f [string trim [lindex [split $line "#"] 0]]
+    if {$f ne ""} { lappend files $root/rtl/$f }
+}
+close $fh
+read_verilog -sv $files
 read_xdc     [glob $root/constr/*.xdc]
 
 synth_design -top $top -part $part

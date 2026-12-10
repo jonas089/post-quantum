@@ -7,6 +7,7 @@
 //   QSPI flash   holds the bitstream and, in its last 64 KB sector, the key seed
 //
 // What the key does, and the UART protocol, is in commands.sv.
+// Hardware entry point. The program the hardware runs, and every source file: rtl/files.f.
 module top #(
     parameter int CLKS_PER_BIT = 100,            // 1 Mbaud at 100 MHz
     parameter bit TEST_MODE    = 0,

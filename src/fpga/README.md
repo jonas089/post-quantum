@@ -7,7 +7,7 @@ blink while waiting, 10 s timeout). The 7-segment display shows the key ID (firs
 bytes of ρ), `----` without a key. LED 0 = key loaded, LED 1 = busy.
 
 ```
-rtl/      the design (you edit this)
+rtl/      the design (you edit this); start at rtl/files.f
 sim/      testbench, flash model, Rust reference vectors
 constr/   pin constraints
 host/     host client (Rust, uses the mldsa crate)
@@ -22,6 +22,7 @@ tools/    build machinery and outputs - normally not touched
 | `bit`   | synthesize + implement (fails if timing isn't met) |
 | `prog`  | load into the board over USB, until power-off |
 | `flash` | write into the board's flash: the board starts it at every power-on (set jumper JP1 to QSPI once) |
+| `map`   | print the program in the ROM: every pc, its instruction and its label |
 | `run`   | demo: rotate → sign → verify → rotate (press btnC when asked) |
 
 ### Commands (from the top level of the repo)
