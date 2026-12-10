@@ -68,7 +68,7 @@ module engine_poly
         // P_COPY, P_ADD, P_SUB, P_MUL
         PW_READ, PW_WAIT, PW_OP, PW_MUL,
         // P_NTT, P_INTT
-        NTT_READ, NTT_WAIT, NTT_BFLY, NTT_WRITE,
+        NTT_READ, NTT_WAIT, NTT_BFLY, NTT_WRITE, NTT_NEXT,
         // P_INTT: the final multiplication by 256^-1
         SCALE_READ, SCALE_WAIT, SCALE_MUL, SCALE_WRITE,
         // P_POWER2ROUND
@@ -205,6 +205,8 @@ module engine_poly
             // Forward: Cooley-Tukey butterflies, len = 128 down to 1, k counting up.
             // Inverse: Gentleman-Sande butterflies, len = 1 up to 128, k counting down,
             //          then every coefficient times 256^-1.
+            // One butterfly: NTT_READ -> NTT_WAIT -> NTT_BFLY -> NTT_WRITE, then NTT_NEXT
+            // moves to the next one.
 
             NTT_READ: begin
                 pa_addr <= addr_j;
@@ -243,30 +245,37 @@ module engine_poly
                         pa_din <= xa;
                         pb_din <= mm_r;
                     end
-                    st <= NTT_READ;
+                    st <= NTT_NEXT;
+                end
+            end
 
-                    if (j_n + 1 == start_n + len_n) begin
-                        // end of a block: next twiddle
-                        k_n <= is_ntt ? k_n + 1'b1 : k_n - 1'b1;
-                        if (start_n + 2 * len_n == 256) begin
-                            // end of a layer
-                            start_n <= 0;
-                            j_n     <= 0;
-                            if (is_ntt && len_n == 1) begin
-                                done();
-                            end else if (!is_ntt && len_n == 128) begin
-                                idx <= 0;
-                                st  <= SCALE_READ;
-                            end else begin
-                                len_n <= is_ntt ? len_n >> 1 : len_n << 1;
-                            end
-                        end else begin
-                            start_n <= start_n + 2 * len_n;
-                            j_n     <= start_n + 2 * len_n;
-                        end
-                    end else begin
-                        j_n <= j_n + 1'b1;
-                    end
+            // The loops of FIPS 204 Alg. 41 / 42, one step at a time:
+            //   for each layer len:
+            //     for each block start (one twiddle k per block):
+            //       for j = start .. start + len - 1: butterfly (j, j + len)
+            NTT_NEXT: begin
+                st <= NTT_READ;
+                if (j_n + 1 < start_n + len_n) begin
+                    // next j in this block
+                    j_n <= j_n + 1'b1;
+                end else if (start_n + 2 * len_n < 256) begin
+                    // next block: new twiddle
+                    start_n <= start_n + 2 * len_n;
+                    j_n     <= start_n + 2 * len_n;
+                    k_n     <= is_ntt ? k_n + 1'b1 : k_n - 1'b1;
+                end else if (is_ntt ? len_n != 1 : len_n != 128) begin
+                    // next layer: new twiddle
+                    len_n   <= is_ntt ? len_n >> 1 : len_n << 1;
+                    start_n <= 0;
+                    j_n     <= 0;
+                    k_n     <= is_ntt ? k_n + 1'b1 : k_n - 1'b1;
+                end else if (is_ntt) begin
+                    // last layer done
+                    done();
+                end else begin
+                    // inverse: scale by 256^-1
+                    idx <= 0;
+                    st  <= SCALE_READ;
                 end
             end
 
