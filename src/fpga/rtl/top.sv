@@ -1,4 +1,4 @@
-// REVIEW: PLUMBING. Basys 3 ML-DSA-65 hardware key: board pins, button, LEDs and the 7-segment display.
+// Basys 3 ML-DSA-65 hardware key: board pins, button, LEDs and the 7-segment display.
 //
 //   btnC         approve a pending sign / rotate / wipe (all LEDs blink while waiting)
 //   7-segment    key ID (first two bytes of rho), "----" when no key is loaded

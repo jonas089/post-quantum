@@ -1,4 +1,4 @@
-// REVIEW: PLUMBING. I/O blocks: UART (host link), SPI flash (key record), TRNG (entropy).
+// I/O blocks: UART (host link), SPI flash (key record), TRNG (entropy).
 
 // 8N1. `valid` pulses for one clock when `data` holds a new byte.
 module uart_rx #(

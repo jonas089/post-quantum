@@ -1,4 +1,4 @@
-// REVIEW: CRYPTO (shake, modmul) and PLUMBING (poly_ram). Building blocks of the engine:
+// REVIEW: CRYPTO (shake, modmul). Building blocks of the engine:
 //   shake      SHAKE128 / SHAKE256 (Keccak-f[1600], one round per clock)
 //   modmul     a * b mod q, 7-stage pipeline
 //   poly_ram   64 polynomials x 256 coefficients, dual port

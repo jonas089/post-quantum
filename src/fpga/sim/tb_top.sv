@@ -62,8 +62,8 @@ module tb_top;
             c = 0;
             while (rcount - rpos < n && c < max_clocks) begin @(posedge clk); c = c + 1; end
             if (rcount - rpos < n) begin
-                $display("FAIL: timeout waiting for %0d bytes (got %0d), pc %0d, engine state %0s",
-                         n, rcount - rpos, dut.u_key.pc, dut.u_key.u_eng.st.name());
+                $display("FAIL: timeout waiting for %0d bytes (got %0d), pc %0d, instruction %0s",
+                         n, rcount - rpos, dut.u_key.pc, dut.u_key.u_eng.op.name());
                 errors = errors + 1;
                 $display("TEST FAILED: %0d error(s)", errors);
                 $finish;

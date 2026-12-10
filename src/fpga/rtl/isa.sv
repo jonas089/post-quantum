@@ -1,7 +1,7 @@
-// REVIEW: PLUMBING. The instruction set of the hardware key, its memory map, and the
-// helpers that mldsa_algorithm.sv and commands.sv use to write programs. One function per
-// instruction appends it to `prog`. engine.sv executes the instructions, sequencer.sv runs
-// the program.
+// The instruction set of the hardware key, its memory map, and the helpers that
+// mldsa_algorithm.sv and commands.sv use to write programs. One function per instruction
+// appends it to `prog`. sequencer.sv runs the program; engine.sv and its four units
+// (engine_*.sv) execute the instructions.
 //
 // The memory map marks every location SECRET or public. Only public data may ever be sent
 // to the host (see commands.sv).
@@ -52,7 +52,7 @@ package isa;
     localparam logic [7:0] F_SECTOR = 8'h3F;
 
     typedef enum logic [5:0] {
-        // ---- engine: polynomials (d, a, b are slots; coefficient-wise unless noted)
+        // ---- engine_poly.sv: polynomials (d, a, b are slots; coefficient-wise unless noted)
         P_ZERO,         // d = 0
         P_COPY,         // d = a
         P_ADD,          // d = a + b
@@ -62,34 +62,36 @@ package isa;
         P_NTT,          // d = NTT(d)
         P_INTT,         // d = NTT^-1(d)
         P_POWER2ROUND,  // (d, b) = Power2Round(d): d becomes t1, b gets t0
-        P_MAKEHINT,     // hint where HighBits(a) != HighBits(b); positions -> B_HINT, imm = poly index
+
+        // ---- engine_decompose.sv: norm checks and Decompose (a, b are slots)
         CHK_Z,          // reject if ||a|| >= gamma1 - beta
         CHK_LOW,        // reject if ||LowBits(a)|| >= gamma2 - beta
         CHK_CT0,        // reject if ||a|| >= gamma2
+        P_MAKEHINT,     // hint where HighBits(a) != HighBits(b); positions -> B_HINT, imm = poly index
+        H_W1,           // absorb w1Encode(a) (128 bytes) into the hash
 
-        // ---- engine: SHAKE
+        // ---- engine_hash.sv: SHAKE
         H_INIT,         // start a new hash: imm 1 = SHAKE256, 0 = SHAKE128
         H_ABSORB,       // absorb bytes[imm .. imm+len)
         H_BYTE,         // absorb one byte: value
         H_NONCE,        // absorb two bytes, little endian: value
-        H_W1,           // absorb w1Encode(a) (128 bytes)
         H_TRNG,         // absorb imm bytes from the on-chip TRNG
         H_FINISH,       // pad and permute
         H_SQUEEZE,      // squeeze into bytes[imm .. imm+len)
 
-        // ---- engine: samplers, reading from the hash output
+        // ---- engine_hash.sv: samplers, reading from the hash output
         SAMPLE_A,       // d = RejNTTPoly (Alg. 30)
         SAMPLE_ETA,     // d = RejBoundedPoly (Alg. 31)
         SAMPLE_MASK,    // d = one polynomial of ExpandMask (Alg. 34)
         SAMPLE_BALL,    // d = SampleInBall (Alg. 29); d must be zero before
 
-        // ---- engine: UART (the only way data leaves the chip, apart from the flash record)
+        // ---- engine_io.sv: UART (the only way data leaves the chip, apart from the flash record)
         RX,             // host -> bytes[imm .. imm+len)
         TX,             // bytes[imm .. imm+len) -> host
         TX_BYTE,        // send imm
         TX_PACK,        // send a bit-packed: imm 0 = t1 (10 bits), imm 1 = gamma1 - z (20 bits)
 
-        // ---- engine: SPI flash and byte memory
+        // ---- engine_io.sv: SPI flash and byte memory
         FL_SELECT,      // flash chip select: imm 1 = select, 0 = deselect
         FL_BYTE,        // send imm
         FL_WRITE,       // send bytes[imm .. imm+len)

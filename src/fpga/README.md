@@ -58,18 +58,23 @@ the key still disappears at power-off.
 
 ## How to review the design
 
-Every file starts with `REVIEW:` and one of three labels:
+The files that decide whether the key is correct and safe start with `REVIEW:` and one of
+two labels:
 
 | label | question to ask | files |
 |---|---|---|
-| **CRYPTO** | does it compute ML-DSA exactly as FIPS 204 says? | `mldsa_algorithm.sv` (KeyGen, Sign), `mldsa_math.sv` (parameters, field math, Decompose), `engine.sv` (how each instruction is computed), `primitives.sv` (SHAKE, multiplier) |
-| **KEY PROTECTION** | can a secret leave, or can the key be used or changed without the button? | `commands.sv`: power-up, the commands, the flash record. Every byte sent out is sent from here |
-| **PLUMBING** | does it move bits correctly? | `isa.sv` (instruction set, memory map with SECRET / public marks), `sequencer.sv`, `io.sv` (UART, SPI, TRNG), `top.sv` (pins, display) |
+| **CRYPTO** | does it compute ML-DSA exactly as FIPS 204 says? | `mldsa_algorithm.sv` (KeyGen, Sign), `mldsa_math.sv` (parameters, field math, Decompose), `engine_poly.sv`, `engine_decompose.sv`, `engine_hash.sv` (how each instruction is computed), `primitives.sv` (SHAKE, multiplier) |
+| **KEY PROTECTION** | can a secret leave, or can the key be used or changed without the button? | `commands.sv`: power-up, the commands, the flash record. Every byte sent out is sent from here, using the `TX*` and `FL_WRITE` instructions in `engine_io.sv` |
+
+The other files carry no label: `isa.sv` (instruction set, memory map with SECRET / public
+marks), `sequencer.sv`, `engine.sv` (the two memories, shared by the units), `io.sv` (UART,
+SPI, TRNG) and `top.sv` (pins, display).
 
 Suggested order: `mldsa_algorithm.sv` next to FIPS 204, then `commands.sv` with the
-SECRET / public marks in `isa.sv`, then the `engine.sv` sections for the instructions you
-want to check. The testbench compares keys and signatures byte-for-byte with the Rust
-library, which catches most computation errors.
+SECRET / public marks in `isa.sv`, then the `engine_*.sv` unit of the instructions you want
+to check: each unit starts with a table of what its instructions read and write. The
+testbench compares keys and signatures byte-for-byte with the Rust library, which catches
+most computation errors.
 
 UART 1 Mbaud 8N1, every reply starts with a status byte (00 ok, 01 no key, 02 not approved,
 03 bad command, 04 key generated but not saved to flash):

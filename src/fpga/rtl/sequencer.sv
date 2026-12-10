@@ -1,6 +1,6 @@
-// REVIEW: PLUMBING. Runs the program built by commands.sv and mldsa_algorithm.sv. Control instructions (jumps, loops, waiting for the
-// host or the button) are handled here; every other instruction is handed to the engine,
-// one at a time.
+// Runs the program built by commands.sv and mldsa_algorithm.sv. Control instructions
+// (jumps, loops, waiting for the host or the button) are handled here; every other
+// instruction is handed to the engine, one at a time.
 module sequencer
     import isa::*;
     import commands::build_program;
